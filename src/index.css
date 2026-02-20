@@ -1,0 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Light mode Liquid Glass (WWDC 2025 Style) */
+  --bg-color: #f5f5f7;
+  --text-color: #1d1d1f;
+  --text-muted: #86868b;
+
+  --panel-bg: rgba(255, 255, 255, 0.65);
+  --panel-border: rgba(255, 255, 255, 0.4);
+  /* Liquid Edge Highlight (Inset shadow) + Drop shadow */
+  --panel-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+
+  --button-bg: rgba(255, 255, 255, 0.5);
+  --button-hover: rgba(255, 255, 255, 0.8);
+  --button-border: rgba(255, 255, 255, 0.6);
+  --button-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+
+  --state-idle: rgba(0, 122, 255, 0.1);
+  --state-waiting: rgba(255, 59, 48, 0.1);
+  --state-ready: rgba(52, 199, 89, 0.1);
+  --state-idle-text: #007aff;
+  --state-waiting-text: #ff3b30;
+  --state-ready-text: #34c759;
+
+  /* Keyboard Active Key Apple Shadow */
+  --key-active-shadow:
+    0 2px 10px rgba(52, 199, 89, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 0 0 2px rgba(52, 199, 89, 0.8);
+}
+
+[data-theme="dark"] {
+  --bg-color: #000000;
+  --text-color: #f5f5f7;
+  --text-muted: #86868b;
+
+  --panel-bg: rgba(30, 30, 30, 0.55);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  /* Liquid Edge Highlight for dark mode */
+  --panel-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+  --button-bg: rgba(45, 45, 45, 0.6);
+  --button-hover: rgba(65, 65, 65, 0.8);
+  --button-border: rgba(255, 255, 255, 0.1);
+  --button-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+
+  --state-idle: rgba(10, 132, 255, 0.2);
+  --state-waiting: rgba(255, 69, 58, 0.2);
+  --state-ready: rgba(48, 209, 88, 0.2);
+  --state-idle-text: #0a84ff;
+  --state-waiting-text: #ff453a;
+  --state-ready-text: #30d158;
+
+  --key-active-shadow:
+    0 4px 20px rgba(48, 209, 88, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0 0 0 2px rgba(48, 209, 88, 0.9);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  min-height: 100vh;
+  margin: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* WWDC 2025 Liquid Glass Utility Classes */
+.glass-panel {
+  background: var(--panel-bg);
+  /* Heavy blur and saturation for that thick liquid glass look */
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-radius: 24px;
+  box-shadow: var(--panel-shadow);
+  /* Removed standard border to rely on the inset shadow for the "edge" gleam */
+  border: none;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-button {
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  box-shadow: var(--button-shadow);
+  color: var(--text-color);
+  padding: 10px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: var(--font-family);
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.glass-button:hover {
+  background: var(--button-hover);
+  transform: translateY(-1px);
+}
+
+.glass-button:active {
+  transform: translateY(1px);
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A custom scrollbar for the history area to look slim and native */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 3px;
+}
