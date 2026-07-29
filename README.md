@@ -1,54 +1,92 @@
-# Key Tester WebUI
+# Key Tester
 
-A beautiful, multi-tool web application built with React, TypeScript, and Vite. It features a premium Apple-inspired WWDC 2025 "Liquid Glass" design aesthetic (frosted glass panels, deep blur, dynamic adaptive shadows) and supports full Dark Mode.
+A small suite of browser-based tools for checking your input hardware and display — built with React, TypeScript, and Vite, styled in a refined "Liquid Glass" aesthetic (layered frosted-glass panels, specular highlights, adaptive shadows, spring-based motion) with full light/dark/system theming.
 
-Currently, this application includes two core tools:
-1. **Reaction Timer:** Test your reaction speed with varying delays, configurable input modes (Mouse, Spacebar, Any), and a history tracker.
-2. **Keyboard Integrity Tester:** A real-time visual checker with a full Tenkeyless (TKL) layout to quickly confirm which keys are registering.
+## Tools
+
+1. **Reaction Timer** — measure how fast you react to a visual cue, with mouse/Spacebar/any-key trigger modes and a run history.
+2. **Keyboard Tester** — a full Tenkeyless (TKL) layout that highlights every key as it's pressed, and remembers which keys have been confirmed working this session.
+3. **Click Speed** — clicks-per-second over a 5 or 10 second run, plus the interval between your last two clicks.
+4. **Polling Rate** — estimates your mouse's report rate (Hz) from mouse-move event timing.
+5. **Refresh Rate** — estimates your display's refresh rate (Hz) from animation-frame timing, snapped to the nearest common rate.
+
+Every tool keeps its own run history in `localStorage`, with a confirmation step before clearing it.
+
+> Polling Rate and Refresh Rate are browser-based *estimates*. Browsers throttle and coalesce input/frame events, so a high-end gaming mouse or monitor can read lower than its true spec — treat the numbers as directionally useful (e.g. comparing before/after a settings change), not a certified measurement.
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-Make sure you have [Node.js](https://nodejs.org/) installed on your machine (v16+ recommended).
+[Node.js](https://nodejs.org/) v18+.
 
 ### Installation
 
-1. Clone this repository or download the source code.
-2. Navigate to the project directory in your terminal:
-   ```bash
-   cd key-tester
-   ```
-3. Install the dependencies via npm:
-   ```bash
-   npm install
-   ```
+```bash
+cd key-tester
+npm install
+```
 
-### Running the Application (Development)
+### Development
 
-To start the local development server, run:
 ```bash
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) (or the URL provided in the terminal) in your browser to view the application.
 
-### Building for Production
+Open the URL printed in the terminal (typically [http://localhost:5173](http://localhost:5173)).
 
-To create an optimized production build, run:
+### Production build
+
 ```bash
 npm run build
+npm run preview   # preview the dist/ output locally
 ```
-This will compile the TypeScript, bundle the application, and output the static files into the `dist/` directory. You can preview the production build using `npm run preview`.
+
+`npm run build` type-checks the project and outputs static files to `dist/`. Routing uses `react-router-dom`'s `HashRouter` (URLs look like `/#/reaction-timer`), chosen deliberately so the same `dist/` output works dropped on any static host *and* loaded straight from disk inside the Electron build below — no server-side rewrite rules needed either way.
+
+### Desktop app (Electron)
+
+Key Tester also ships as an installable desktop app, wrapping the exact same `dist/` build in an Electron shell (see [electron/main.cjs](electron/main.cjs)).
+
+```bash
+npm run electron:dev     # vite dev server + Electron together, with live reload
+npm run electron:build   # production build, then packages an installer for the current OS
+```
+
+`electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned — macOS will show a Gatekeeper warning on first launch (right-click → Open) unless you add your own code-signing identity in `package.json`'s `build` field.
 
 ---
 
-## 🎨 Features & Highlights
+## Tech stack
 
-- **Liquid Glass UI:** Impeccable modern aesthetics leveraging heavy CSS blurring (`backdrop-filter`) and inset drop-shadows rather than classic borders.
-- **Dark Mode Support:** Adapts natively to your OS preferences or can be toggled manually via the sun/moon icon.
-- **State-based Router:** Fast, lightweight internal routing without relying on external routing libraries.
-- **Responsive Layout:** Works seamlessly across different window sizes.
+- **React 19 + TypeScript + Vite**
+- **Tailwind CSS v4** for styling, with a small custom `@theme` token set (colors, elevation, per-tool accents) so the CSS variables driving dark mode stay the single source of truth
+- **Radix UI primitives** (dialog, popover, switch, tooltip) — accessible, unstyled behavior, styled by hand to match the glass aesthetic instead of a prebuilt component theme
+- **react-router-dom** for real per-tool URL routes
+- **motion** (the `framer-motion` successor) for page transitions, spring-based state changes, and the sliding nav/segmented-control indicators
+- **lucide-react** for icons
+- **Electron + electron-builder** for the optional desktop build
 
-Enjoy testing your reactions and your hardware!
+## Architecture
+
+```
+src/
+  routes.tsx              # single source of truth: path, label, icon, accent per tool
+  lib/                     # cn() helper, useLocalStorage, ThemeProvider/useTheme
+  components/
+    ui/                    # design-system primitives (button, card, dialog, popover, switch, tooltip, segmented-control, badge)
+    layout/                # AppShell, sidebar/bottom nav, theme toggle
+    shared/                # PageHeader, HistoryPanel — reused across all 5 tools
+  features/
+    reaction-timer/
+    keyboard-tester/
+    click-tester/
+    polling-rate/
+    refresh-rate/
+```
+
+Each feature folder owns its page component, any feature-specific UI, and a hook containing its logic/state machine (e.g. `useReactionTimer`, `usePollingRate`), independent of styling concerns.
+
+Enjoy testing your setup!
