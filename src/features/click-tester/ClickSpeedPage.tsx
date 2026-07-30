@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/shared/PageHeader'
 import { HistoryPanel } from '../../components/shared/HistoryPanel'
 import { GlassPanel } from '../../components/ui/card'
 import { SegmentedControl } from '../../components/ui/segmented-control'
+import { cn } from '../../lib/cn'
 import { useClickTracking, type TestDuration } from './useClickTracking'
 
 const durationOptions: { value: '5' | '10'; label: string }[] = [
@@ -16,6 +17,7 @@ export function ClickSpeedPage() {
     duration,
     changeDuration,
     isRunning,
+    isCoolingDown,
     timeLeft,
     clickCount,
     lastInterval,
@@ -47,7 +49,10 @@ export function ClickSpeedPage() {
         <GlassPanel
           elevation="standard"
           onClick={registerClick}
-          className="flex min-h-[320px] flex-1 cursor-pointer select-none flex-col items-center justify-center gap-2 bg-tool-click/5 p-8 text-center"
+          className={cn(
+            'flex min-h-[320px] flex-1 select-none flex-col items-center justify-center gap-2 bg-tool-click/5 p-8 text-center transition-opacity duration-300',
+            isCoolingDown ? 'cursor-default opacity-60' : 'cursor-pointer',
+          )}
         >
           <AnimatePresence mode="wait">
             {result ? (
@@ -62,7 +67,8 @@ export function ClickSpeedPage() {
                 <div className="text-6xl font-bold tabular-nums text-tool-click">{result.cps}</div>
                 <div className="text-sm font-medium uppercase tracking-wide text-ink-muted">clicks / second</div>
                 <div className="mt-2 text-sm text-ink-muted">
-                  {result.clicks} clicks in {duration}s · click to try again
+                  {result.clicks} clicks in {duration}s
+                  {isCoolingDown ? ' · cooling down…' : ' · click to try again'}
                 </div>
               </motion.div>
             ) : isRunning ? (

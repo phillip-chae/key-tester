@@ -4,6 +4,11 @@ import type { HistoryEntry } from '../../types'
 
 export type TestDuration = 5 | 10
 
+// Cooldown after a run ends, so a click thrown in the middle of a fast
+// clicking rhythm right as the timer expires doesn't instantly start
+// (and pollute) a brand-new run.
+const COOLDOWN_MS = 600
+
 interface ClickResult {
   cps: number
   clicks: number
@@ -12,6 +17,7 @@ interface ClickResult {
 export function useClickTracking() {
   const [duration, setDuration] = useState<TestDuration>(5)
   const [isRunning, setIsRunning] = useState(false)
+  const [isCoolingDown, setIsCoolingDown] = useState(false)
   const [timeLeft, setTimeLeft] = useState<number>(duration)
   const [clickCount, setClickCount] = useState(0)
   const [lastInterval, setLastInterval] = useState<number | null>(null)
@@ -22,6 +28,7 @@ export function useClickTracking() {
   const lastClickRef = useRef<number | null>(null)
   const clickCountRef = useRef(0)
   const intervalRef = useRef<number | null>(null)
+  const cooldownRef = useRef<number | null>(null)
 
   const finishTest = () => {
     if (intervalRef.current) {
@@ -33,9 +40,15 @@ export function useClickTracking() {
     const cps = Math.round((clickCountRef.current / duration) * 10) / 10
     setResult({ cps, clicks: clickCountRef.current })
     setHistory((prev) => [...prev, { id: crypto.randomUUID(), value: cps, date: Date.now() }])
+
+    setIsCoolingDown(true)
+    if (cooldownRef.current) clearTimeout(cooldownRef.current)
+    cooldownRef.current = window.setTimeout(() => setIsCoolingDown(false), COOLDOWN_MS)
   }
 
   const registerClick = () => {
+    if (isCoolingDown) return
+
     const now = performance.now()
 
     if (!isRunning) {
@@ -75,6 +88,7 @@ export function useClickTracking() {
   useEffect(
     () => () => {
       if (intervalRef.current) clearInterval(intervalRef.current)
+      if (cooldownRef.current) clearTimeout(cooldownRef.current)
     },
     [],
   )
@@ -86,6 +100,7 @@ export function useClickTracking() {
     duration,
     changeDuration,
     isRunning,
+    isCoolingDown,
     timeLeft,
     clickCount,
     lastInterval,
