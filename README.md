@@ -99,4 +99,15 @@ src/
 
 Each feature folder owns its page component, any feature-specific UI, and a hook containing its logic/state machine (e.g. `useReactionTimer`, `usePollingRate`), independent of styling concerns.
 
+## Releasing
+
+1. Bump the version and tag it:
+
+   ```bash
+   npm version patch   # or: minor / major
+   git push --follow-tags
+   ```
+
+2. Pushing the `vX.Y.Z` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds the Windows (amd64) and macOS (arm64) Electron installers and attaches them to a new GitHub Release for that tag. The macOS build is unsigned, same as a local `electron:build` — expect the usual Gatekeeper warning on first launch.
+
 Enjoy testing your setup!
