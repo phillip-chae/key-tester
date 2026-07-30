@@ -20,7 +20,7 @@ Every tool keeps its own run history in `localStorage`, with a confirmation step
 
 ### Prerequisites
 
-[Node.js](https://nodejs.org/) v18+.
+[Node.js](https://nodejs.org/) v22.12+ (required by Electron; Docker and CI both build on this version too).
 
 ### Installation
 
@@ -55,7 +55,7 @@ npm run electron:dev     # vite dev server + Electron together, with live reload
 npm run electron:build   # production build, then packages an installer for the current OS
 ```
 
-`electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned — macOS will show a Gatekeeper warning on first launch (right-click → Open) unless you add your own code-signing identity in `package.json`'s `build` field.
+`electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned. On Intel Macs this usually just means a Gatekeeper warning on first launch (right-click → Open); on Apple Silicon, Gatekeeper is stricter and may instead report the app as "damaged" instead — if so, run `xattr -cr /Applications/Key\ Tester.app` (or wherever you installed it) to clear the quarantine flag, then launch normally. Add your own code-signing identity in `package.json`'s `build` field to avoid this entirely.
 
 ### Docker
 
@@ -108,6 +108,6 @@ Each feature folder owns its page component, any feature-specific UI, and a hook
    git push --follow-tags
    ```
 
-2. Pushing the `vX.Y.Z` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds the Windows (amd64) and macOS (arm64) Electron installers and attaches them to a new GitHub Release for that tag. The macOS build is unsigned, same as a local `electron:build` — expect the usual Gatekeeper warning on first launch.
+2. Pushing the `vX.Y.Z` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds the Windows (amd64) and macOS (arm64) Electron installers and attaches them to a new GitHub Release for that tag. The macOS build is unsigned, same as a local `electron:build` — expect the usual Gatekeeper warning on first launch, or on Apple Silicon a "damaged app" message (see the Desktop app section above for the `xattr -cr` fix).
 
 Enjoy testing your setup!

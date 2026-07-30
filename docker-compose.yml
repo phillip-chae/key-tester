@@ -1,3 +1,5 @@
+name: key-tester
+
 services:
   key-tester:
     build: .
