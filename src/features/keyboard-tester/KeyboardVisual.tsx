@@ -68,8 +68,6 @@ const row5: KeyDef[] = [
 
 const rows = [row0, row1, row2, row3, row4, row5]
 
-const KEY_UNIT = 50
-
 interface KeyboardVisualProps {
   activeKeys: Set<string>
   testedKeys: Set<string>
@@ -77,15 +75,22 @@ interface KeyboardVisualProps {
 
 export function KeyboardVisual({ activeKeys, testedKeys }: KeyboardVisualProps) {
   return (
-    <div className="max-w-full overflow-x-auto pb-4">
-      <div className="glass mx-auto flex w-max flex-col gap-2 p-6">
+    <div className="w-full overflow-x-auto pb-4">
+      {/* min/max width let the layout scale fluidly with the window instead of staying
+          a fixed size — every row's key widths sum to the same 18.5 units by design,
+          so `fr` columns keep keys aligned across rows at any container width. */}
+      <div className="glass mx-auto flex w-full min-w-[720px] max-w-[1100px] flex-col gap-2 p-6">
         {rows.map((row, rowIndex) => (
-          <div key={rowIndex} className="flex justify-center gap-2">
+          <div
+            key={rowIndex}
+            className="grid gap-2"
+            style={{ gridTemplateColumns: row.map((key) => `${key.width ?? 1}fr`).join(' ') }}
+          >
             {row.map((key) => {
-              const size = { width: `${(key.width ?? 1) * KEY_UNIT}px`, minWidth: `${(key.width ?? 1) * KEY_UNIT}px` }
+              const aspectRatio = key.width ?? 1
 
               if (key.invisible) {
-                return <div key={key.code} style={size} />
+                return <div key={key.code} style={{ aspectRatio }} />
               }
 
               const isActive = activeKeys.has(key.code)
@@ -94,11 +99,11 @@ export function KeyboardVisual({ activeKeys, testedKeys }: KeyboardVisualProps) 
               return (
                 <motion.div
                   key={key.code}
-                  style={size}
+                  style={{ aspectRatio }}
                   animate={{ y: isActive ? 2 : 0, scale: isActive ? 0.96 : 1 }}
                   transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                   className={cn(
-                    'flex h-[50px] select-none items-center justify-center rounded-xl text-[13px] font-semibold transition-colors duration-150',
+                    'flex select-none items-center justify-center rounded-xl text-[13px] font-semibold transition-colors duration-150',
                     isActive
                       ? 'bg-tool-keyboard text-white shadow-[0_2px_14px_rgba(52,199,89,0.35)] ring-2 ring-tool-keyboard'
                       : wasTested

@@ -11,7 +11,6 @@ export type ToolAccent = 'timer' | 'keyboard' | 'click' | 'polling' | 'refresh'
 export interface RouteDef {
   path: string
   label: string
-  shortLabel: string
   description: string
   icon: ComponentType<{ size?: number; className?: string }>
   accent: ToolAccent
@@ -23,7 +22,6 @@ export const routes: RouteDef[] = [
   {
     path: '/reaction-timer',
     label: 'Reaction Timer',
-    shortLabel: 'Reaction',
     description: 'Measure how fast you react to a visual cue.',
     icon: Zap,
     accent: 'timer',
@@ -32,7 +30,6 @@ export const routes: RouteDef[] = [
   {
     path: '/keyboard-tester',
     label: 'Keyboard Tester',
-    shortLabel: 'Keyboard',
     description: 'Press any key to confirm it registers correctly.',
     icon: Keyboard,
     accent: 'keyboard',
@@ -41,7 +38,6 @@ export const routes: RouteDef[] = [
   {
     path: '/click-speed',
     label: 'Click Speed',
-    shortLabel: 'Click',
     description: 'Clicks per second and double-click interval.',
     icon: MousePointerClick,
     accent: 'click',
@@ -51,7 +47,6 @@ export const routes: RouteDef[] = [
   {
     path: '/polling-rate',
     label: 'Polling Rate',
-    shortLabel: 'Polling',
     description: "Estimate your mouse's report rate in Hz.",
     icon: Activity,
     accent: 'polling',
@@ -61,7 +56,6 @@ export const routes: RouteDef[] = [
   {
     path: '/refresh-rate',
     label: 'Refresh Rate',
-    shortLabel: 'Refresh',
     description: "Estimate your display's refresh rate in Hz.",
     icon: Monitor,
     accent: 'refresh',
