@@ -1,7 +1,7 @@
 {
   "name": "key-tester",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -47,6 +47,7 @@
   "build": {
     "appId": "com.keytester.desktop",
     "productName": "Key Tester",
+    "publish": null,
     "directories": {
       "output": "release"
     },

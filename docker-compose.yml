@@ -1,0 +1,8 @@
+name: key-tester
+
+services:
+  key-tester:
+    build: .
+    ports:
+      - "8080:80"
+    restart: unless-stopped
