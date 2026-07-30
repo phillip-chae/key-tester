@@ -55,7 +55,7 @@ npm run electron:dev     # vite dev server + Electron together, with live reload
 npm run electron:build   # production build, then packages an installer for the current OS
 ```
 
-`electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned. On Intel Macs this usually just means a Gatekeeper warning on first launch (right-click → Open); on Apple Silicon, Gatekeeper is stricter and may instead report the app as "damaged" instead — if so, run `xattr -cr /Applications/Key\ Tester.app` (or wherever you installed it) to clear the quarantine flag, then launch normally. Add your own code-signing identity in `package.json`'s `build` field to avoid this entirely.
+`electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned. On Intel Macs this usually just means a Gatekeeper warning on first launch (right-click → Open); on Apple Silicon, Gatekeeper is stricter and may instead report the app as "damaged" — if so, run `xattr -cr /Applications/Key\ Tester.app` (or wherever you installed it) to clear the quarantine flag, then launch normally. Add your own code-signing identity in `package.json`'s `build` field to avoid this entirely.
 
 ### Docker
 
