@@ -57,6 +57,16 @@ npm run electron:build   # production build, then packages an installer for the 
 
 `electron:build` outputs to `release/` (gitignored): a `.dmg`/`.zip` on macOS, an NSIS installer on Windows, an `AppImage` on Linux. It builds for whichever OS you run it on by default; cross-building for another platform needs that platform's packaging tools (and, for macOS, generally has to run on a Mac). The build is unsigned — macOS will show a Gatekeeper warning on first launch (right-click → Open) unless you add your own code-signing identity in `package.json`'s `build` field.
 
+### Docker
+
+Key Tester can also be self-hosted as a container — this runs the browser WebUI (not the Electron desktop shell, which is a native GUI app and can't run headless in a container):
+
+```bash
+docker compose up -d
+```
+
+Open [http://localhost:8080](http://localhost:8080). The image is a two-stage build (Node builds `dist/`, nginx serves it), so it works the same way on any OS that runs Docker.
+
 ---
 
 ## Tech stack
