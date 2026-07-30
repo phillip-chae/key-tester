@@ -47,6 +47,7 @@
   "build": {
     "appId": "com.keytester.desktop",
     "productName": "Key Tester",
+    "publish": null,
     "directories": {
       "output": "release"
     },
