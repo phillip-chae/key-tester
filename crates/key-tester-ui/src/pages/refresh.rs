@@ -239,8 +239,8 @@ impl RefreshPage {
                         ));
                         let hint = "Samples animation frame timing for 2 seconds to estimate your monitor's Hz.";
                         stack.push(centered_text(ui, hint, TextSpec::SM, pal.ink_muted, narrow));
-                        let button =
-                            Button::new(ButtonVariant::Primary, ButtonSize::Md).label("Start test");
+                        let button = Button::new(ButtonVariant::Secondary, ButtonSize::Md)
+                            .label("Start test");
                         stack.push_spaced(
                             16.0,
                             StackItem::Button {

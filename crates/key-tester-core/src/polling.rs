@@ -3,7 +3,7 @@
 //! During a [`TEST_DURATION_MS`] window, the gaps between consecutive pointer-move
 //! events over the test panel are collected; gaps of zero or longer than
 //! [`MAX_GAP_MS`] (the mouse briefly stopped) are ignored. The result is the average
-//! rate and the peak rate (from the shortest gap). Fewer than [`MIN_SAMPLES`] gaps is
+//! rate and a peak rate (see [`PeakEstimate`]). Fewer than [`MIN_SAMPLES`] gaps is
 //! reported as "not enough movement" and not recorded.
 //!
 //! The estimate is only as good as the event timestamps the host supplies: the desktop
@@ -16,15 +16,27 @@ pub const TEST_DURATION_MS: f64 = 3000.0;
 /// Ignore pauses where the mouse briefly stopped moving.
 pub const MAX_GAP_MS: f64 = 100.0;
 pub const MIN_SAMPLES: usize = 5;
-/// The shortest gap the peak rate may come from: 8 kHz, the fastest USB polling rate.
-///
-/// A host that stamps events as the OS delivers them sometimes receives two in one
-/// wake-up and stamps them microseconds apart; such a pair says nothing about the
-/// mouse. Browser timestamps never produce gaps this short (they are 0 or about a
-/// frame), so for them the peak is exactly the original's `1000 / min(gap)`.
-pub const MIN_PEAK_GAP_MS: f64 = 0.125;
 /// The live readout averages this many of the most recent gaps.
-const LIVE_WINDOW: usize = 20;
+pub const LIVE_WINDOW: usize = 20;
+/// [`PeakEstimate::Sustained`] reports the fastest stretch of at least this long.
+pub const PEAK_SPAN_MS: f64 = 200.0;
+
+/// How the peak rate is derived from the gaps between events.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PeakEstimate {
+    /// `1000 / shortest gap`, as in the original. Right for browser timestamps, which
+    /// are aligned to animation frames.
+    #[default]
+    ShortestGap,
+    /// The fastest average rate over any stretch of at least [`PEAK_SPAN_MS`] of
+    /// movement. Right for timestamps taken as the OS delivers events: a late event
+    /// followed by an on-time one can be stamped microseconds apart, and a stalled
+    /// event loop hands over a burst, either of which reads as thousands of Hz from
+    /// single gaps. Over a fixed span a stall of `s` ms inflates the rate by at most
+    /// `s / PEAK_SPAN_MS`, whatever the polling rate. Runs shorter than the span
+    /// report the average.
+    Sustained,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PollingResult {
@@ -42,6 +54,7 @@ impl PollingResult {
 
 #[derive(Clone, Debug, Default)]
 pub struct PollingRateTest {
+    peak: PeakEstimate,
     running: Option<Run>,
     result: Option<PollingResult>,
 }
@@ -55,6 +68,13 @@ struct Run {
 }
 
 impl PollingRateTest {
+    pub fn new(peak: PeakEstimate) -> Self {
+        Self {
+            peak,
+            ..Self::default()
+        }
+    }
+
     pub fn is_running(&self) -> bool {
         self.running.is_some()
     }
@@ -121,13 +141,13 @@ impl PollingRateTest {
             return None;
         }
         let run = self.running.take()?;
-        let result = summarize(&run.intervals);
+        let result = summarize(&run.intervals, self.peak);
         self.result = Some(result);
         Some(result)
     }
 }
 
-fn summarize(samples: &[f64]) -> PollingResult {
+fn summarize(samples: &[f64], peak: PeakEstimate) -> PollingResult {
     if samples.len() < MIN_SAMPLES {
         return PollingResult {
             avg_hz: 0.0,
@@ -137,22 +157,43 @@ fn summarize(samples: &[f64]) -> PollingResult {
     }
     // Left-to-right sum, like `Array.prototype.reduce`, so results match bit for bit.
     let avg_interval = samples.iter().sum::<f64>() / samples.len() as f64;
-    let min_interval = samples
-        .iter()
-        .copied()
-        .filter(|&gap| gap >= MIN_PEAK_GAP_MS)
-        .fold(f64::INFINITY, f64::min);
-    // Only implausibly short gaps: the average is the best available peak.
-    let min_interval = if min_interval.is_finite() {
-        min_interval
-    } else {
-        avg_interval
+    let min_interval = match peak {
+        // Every recorded gap is positive, so this is finite.
+        PeakEstimate::ShortestGap => samples.iter().copied().fold(f64::INFINITY, f64::min),
+        PeakEstimate::Sustained => shortest_sustained_gap(samples).unwrap_or(avg_interval),
     };
     PollingResult {
         avg_hz: js::round(1000.0 / avg_interval),
         max_hz: js::round(1000.0 / min_interval),
         sample_count: samples.len(),
     }
+}
+
+/// The shortest mean gap over any run of consecutive gaps spanning at least
+/// [`PEAK_SPAN_MS`]; `None` if all the gaps together span less.
+fn shortest_sustained_gap(samples: &[f64]) -> Option<f64> {
+    // Prefix sums: elapsed movement time before each gap.
+    let mut prefix = Vec::with_capacity(samples.len() + 1);
+    let mut total = 0.0;
+    prefix.push(total);
+    for gap in samples {
+        total += gap;
+        prefix.push(total);
+    }
+    let mut best: Option<f64> = None;
+    let mut end = 0;
+    for start in 0..samples.len() {
+        while end < samples.len() && prefix[end] - prefix[start] < PEAK_SPAN_MS {
+            end += 1;
+        }
+        let span = prefix[end] - prefix[start];
+        if span < PEAK_SPAN_MS {
+            break;
+        }
+        let mean = span / (end - start) as f64;
+        best = Some(best.map_or(mean, |b: f64| b.min(mean)));
+    }
+    best
 }
 
 #[cfg(test)]
@@ -250,29 +291,78 @@ mod tests {
         assert_eq!(test.next_deadline(), Some(t(3000.0)));
     }
 
-    #[test]
-    fn peak_ignores_events_delivered_together() {
-        let mut test = PollingRateTest::default();
+    /// A 1000 Hz mouse whose events reach the app up to 0.9 ms late: a late event
+    /// followed by an on-time one is stamped 0.1 ms after it.
+    fn jittered_1000hz(test: &mut PollingRateTest) {
         test.start(t(0.0));
-        // A 500 Hz mouse whose events sometimes arrive in pairs stamped 10 µs apart.
-        let mut at = 0.0;
-        for i in 0..100 {
-            at += if i % 10 == 9 { 0.01 } else { 2.0 };
-            test.pointer_moved(t(at));
+        for i in 1..2900 {
+            let late = f64::from(i % 7) * 0.15;
+            test.pointer_moved(t(f64::from(i) + late));
         }
-        let result = test.advance_to(t(3000.0)).expect("finished");
-        assert!((result.max_hz - 500.0).abs() < f64::EPSILON, "{result:?}");
-        assert_eq!(result.sample_count, 99);
     }
 
     #[test]
-    fn peak_falls_back_to_the_average() {
-        let mut test = PollingRateTest::default();
+    fn shortest_gap_peak_is_the_original_formula() {
+        let mut test = PollingRateTest::new(PeakEstimate::ShortestGap);
+        jittered_1000hz(&mut test);
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!((result.avg_hz - 1000.0).abs() < f64::EPSILON, "{result:?}");
+        assert!((result.max_hz - 10000.0).abs() < f64::EPSILON, "{result:?}");
+    }
+
+    #[test]
+    fn sustained_peak_is_not_fooled_by_delivery_jitter() {
+        let mut test = PollingRateTest::new(PeakEstimate::Sustained);
+        jittered_1000hz(&mut test);
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!((result.avg_hz - 1000.0).abs() < f64::EPSILON, "{result:?}");
+        // Jitter can only move the two ends of a 200 ms span, by at most 0.9 ms.
+        assert!((1000.0..=1005.0).contains(&result.max_hz), "{result:?}");
+    }
+
+    #[test]
+    fn sustained_peak_absorbs_a_stalled_event_loop() {
+        let mut test = PollingRateTest::new(PeakEstimate::Sustained);
         test.start(t(0.0));
-        for i in 0..10 {
-            test.pointer_moved(t(f64::from(i) * 0.01));
+        // 1000 Hz, but every 500 ms the app stalls for 20 ms and then receives the
+        // 20 queued events within 0.2 ms, just before the next one is due.
+        for i in 20..2900_u32 {
+            let phase = i % 500;
+            let at = if phase < 20 {
+                f64::from(i - phase) + 19.8 + f64::from(phase) * 0.01
+            } else {
+                f64::from(i)
+            };
+            test.pointer_moved(t(at));
         }
         let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!((result.avg_hz - 1000.0).abs() < f64::EPSILON, "{result:?}");
+        // At most 20 ms / 200 ms = 10 % high.
+        assert!((1000.0..=1100.0).contains(&result.max_hz), "{result:?}");
+    }
+
+    #[test]
+    fn sustained_peak_finds_the_fastest_stretch() {
+        let mut test = PollingRateTest::new(PeakEstimate::Sustained);
+        test.start(t(0.0));
+        let mut at = 0.0;
+        for i in 0..500 {
+            at += if (100..400).contains(&i) { 1.0 } else { 4.0 };
+            test.pointer_moved(t(at));
+        }
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!((result.max_hz - 1000.0).abs() < f64::EPSILON, "{result:?}");
+    }
+
+    #[test]
+    fn sustained_peak_with_few_samples_is_the_average() {
+        let mut test = PollingRateTest::new(PeakEstimate::Sustained);
+        test.start(t(0.0));
+        for at in [0.0, 2.0, 3.0, 7.0, 8.0, 12.0, 16.0] {
+            test.pointer_moved(t(at));
+        }
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert_eq!(result.sample_count, 6);
         assert!(
             (result.max_hz - result.avg_hz).abs() < f64::EPSILON,
             "{result:?}"

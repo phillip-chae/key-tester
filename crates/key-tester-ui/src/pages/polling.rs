@@ -1,7 +1,9 @@
 //! Polling Rate (`features/polling-rate`).
 
 use egui::{Id, Pos2, Rect, Ui, Vec2};
-use key_tester_core::polling::{MIN_SAMPLES, PollingRateTest, PollingResult, TEST_DURATION_MS};
+use key_tester_core::polling::{
+    MIN_SAMPLES, PeakEstimate, PollingRateTest, PollingResult, TEST_DURATION_MS,
+};
 use key_tester_core::{Timestamp, Tool, js};
 
 use super::{
@@ -29,6 +31,13 @@ pub enum PointerTiming {
 }
 
 impl PointerTiming {
+    fn peak_estimate(self) -> PeakEstimate {
+        match self {
+            PointerTiming::Browser => PeakEstimate::ShortestGap,
+            PointerTiming::Native => PeakEstimate::Sustained,
+        }
+    }
+
     fn footnote(self) -> &'static str {
         match self {
             PointerTiming::Browser => {
@@ -137,14 +146,14 @@ impl PollingPage {
             history_size,
             0.0,
         );
-        self.show_pad(ui, row.pad, env);
+        self.show_pad(ui, row.pad, timing, env);
         history_panel(ui, row.history, TOOL, env, &mut self.history);
         let note_top = top + row.height + PAGE_GAP;
         footnote(ui, Pos2::new(origin.x, note_top), width, note, &pal);
         header_h + PAGE_GAP + row.height + PAGE_GAP + note_h
     }
 
-    fn show_pad(&mut self, ui: &mut Ui, pad: Rect, env: &mut Env<'_>) {
+    fn show_pad(&mut self, ui: &mut Ui, pad: Rect, timing: PointerTiming, env: &mut Env<'_>) {
         let pal = env.pal;
         let accent = pal.polling;
         paint_pad(ui, pad, Some(with_alpha(accent, 0.05)), &pal, &mut self.pad);
@@ -282,8 +291,8 @@ impl PollingPage {
                             js::number_to_string(TEST_DURATION_MS / 1000.0)
                         );
                         stack.push(centered_text(ui, hint, TextSpec::SM, pal.ink_muted, narrow));
-                        let button =
-                            Button::new(ButtonVariant::Primary, ButtonSize::Md).label("Start test");
+                        let button = Button::new(ButtonVariant::Secondary, ButtonSize::Md)
+                            .label("Start test");
                         stack.push_spaced(
                             16.0,
                             StackItem::Button {
@@ -298,6 +307,7 @@ impl PollingPage {
             },
         );
         if start {
+            self.test = PollingRateTest::new(timing.peak_estimate());
             self.test.start(env.now);
         }
     }
