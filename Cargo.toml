@@ -70,3 +70,10 @@ panic = "abort"
 # Fonts and images are decoded at startup; optimizing dependencies keeps debug builds usable.
 [profile.dev.package."*"]
 opt-level = 2
+
+# The web build: size over speed, and symbols kept until wasm-bindgen has read the
+# module's feature section (it cannot see which Wasm features are enabled otherwise).
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+strip = "none"

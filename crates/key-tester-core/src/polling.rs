@@ -16,6 +16,13 @@ pub const TEST_DURATION_MS: f64 = 3000.0;
 /// Ignore pauses where the mouse briefly stopped moving.
 pub const MAX_GAP_MS: f64 = 100.0;
 pub const MIN_SAMPLES: usize = 5;
+/// The shortest gap the peak rate may come from: 8 kHz, the fastest USB polling rate.
+///
+/// A host that stamps events as the OS delivers them sometimes receives two in one
+/// wake-up and stamps them microseconds apart; such a pair says nothing about the
+/// mouse. Browser timestamps never produce gaps this short (they are 0 or about a
+/// frame), so for them the peak is exactly the original's `1000 / min(gap)`.
+pub const MIN_PEAK_GAP_MS: f64 = 0.125;
 /// The live readout averages this many of the most recent gaps.
 const LIVE_WINDOW: usize = 20;
 
@@ -130,7 +137,17 @@ fn summarize(samples: &[f64]) -> PollingResult {
     }
     // Left-to-right sum, like `Array.prototype.reduce`, so results match bit for bit.
     let avg_interval = samples.iter().sum::<f64>() / samples.len() as f64;
-    let min_interval = samples.iter().copied().fold(f64::INFINITY, f64::min);
+    let min_interval = samples
+        .iter()
+        .copied()
+        .filter(|&gap| gap >= MIN_PEAK_GAP_MS)
+        .fold(f64::INFINITY, f64::min);
+    // Only implausibly short gaps: the average is the best available peak.
+    let min_interval = if min_interval.is_finite() {
+        min_interval
+    } else {
+        avg_interval
+    };
     PollingResult {
         avg_hz: js::round(1000.0 / avg_interval),
         max_hz: js::round(1000.0 / min_interval),
@@ -231,6 +248,35 @@ mod tests {
         assert_eq!(test.live_hz(), Some(500.0));
         assert!((test.time_left_ms(t(1000.0)) - 2000.0).abs() < f64::EPSILON);
         assert_eq!(test.next_deadline(), Some(t(3000.0)));
+    }
+
+    #[test]
+    fn peak_ignores_events_delivered_together() {
+        let mut test = PollingRateTest::default();
+        test.start(t(0.0));
+        // A 500 Hz mouse whose events sometimes arrive in pairs stamped 10 µs apart.
+        let mut at = 0.0;
+        for i in 0..100 {
+            at += if i % 10 == 9 { 0.01 } else { 2.0 };
+            test.pointer_moved(t(at));
+        }
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!((result.max_hz - 500.0).abs() < f64::EPSILON, "{result:?}");
+        assert_eq!(result.sample_count, 99);
+    }
+
+    #[test]
+    fn peak_falls_back_to_the_average() {
+        let mut test = PollingRateTest::default();
+        test.start(t(0.0));
+        for i in 0..10 {
+            test.pointer_moved(t(f64::from(i) * 0.01));
+        }
+        let result = test.advance_to(t(3000.0)).expect("finished");
+        assert!(
+            (result.max_hz - result.avg_hz).abs() < f64::EPSILON,
+            "{result:?}"
+        );
     }
 
     #[test]

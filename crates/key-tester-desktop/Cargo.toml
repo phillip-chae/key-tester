@@ -1,0 +1,43 @@
+[package]
+name = "key-tester"
+description = "Key Tester desktop app: reaction time, keyboard, click speed, mouse polling and display refresh tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "key-tester"
+
+[[bin]]
+name = "key-tester"
+path = "src/main.rs"
+
+[dependencies]
+key-tester-core.workspace = true
+key-tester-ui.workspace = true
+
+egui.workspace = true
+egui-winit = { workspace = true, features = ["accesskit", "clipboard", "links", "wayland", "x11"] }
+egui-wgpu = { workspace = true, features = ["winit", "wayland", "x11"] }
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "metal", "gles", "vulkan", "wgsl"] }
+winit = { workspace = true, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita"] }
+
+directories.workspace = true
+env_logger = { workspace = true, features = ["auto-color", "humantime"] }
+fastrand = { workspace = true, features = ["std"] }
+log.workspace = true
+pollster.workspace = true
+rusty-leveldb = { workspace = true, features = ["fs"] }
+serde_json.workspace = true
+sys-locale.workspace = true
+tempfile.workspace = true
+
+# Linux and the BSDs: the desktop's dark-mode setting comes from the XDG settings portal
+# over D-Bus (winit reports no theme on X11). zbus is already in the build for
+# accessibility (AT-SPI), with the same features.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+futures-lite = { version = "2", default-features = false }
+
+[lints]
+workspace = true

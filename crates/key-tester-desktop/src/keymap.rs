@@ -1,0 +1,353 @@
+//! Physical keys to the DOM `KeyboardEvent.code` values the app works with.
+//!
+//! winit names its physical key codes after the W3C UI Events `code` values, so
+//! nearly every key maps to the string of its own name. The exceptions are the
+//! "Super" (Windows / Command) keys, which the DOM calls `MetaLeft` / `MetaRight`.
+
+use winit::keyboard::{KeyCode, NativeKeyCode, PhysicalKey};
+
+macro_rules! same_name {
+    ($($name:ident),* $(,)?) => {
+        fn same_name(code: KeyCode) -> Option<&'static str> {
+            match code {
+                $(KeyCode::$name => Some(stringify!($name)),)*
+                _ => None,
+            }
+        }
+    };
+}
+
+same_name!(
+    Backquote,
+    Backslash,
+    BracketLeft,
+    BracketRight,
+    Comma,
+    Digit0,
+    Digit1,
+    Digit2,
+    Digit3,
+    Digit4,
+    Digit5,
+    Digit6,
+    Digit7,
+    Digit8,
+    Digit9,
+    Equal,
+    IntlBackslash,
+    IntlRo,
+    IntlYen,
+    KeyA,
+    KeyB,
+    KeyC,
+    KeyD,
+    KeyE,
+    KeyF,
+    KeyG,
+    KeyH,
+    KeyI,
+    KeyJ,
+    KeyK,
+    KeyL,
+    KeyM,
+    KeyN,
+    KeyO,
+    KeyP,
+    KeyQ,
+    KeyR,
+    KeyS,
+    KeyT,
+    KeyU,
+    KeyV,
+    KeyW,
+    KeyX,
+    KeyY,
+    KeyZ,
+    Minus,
+    Period,
+    Quote,
+    Semicolon,
+    Slash,
+    AltLeft,
+    AltRight,
+    Backspace,
+    CapsLock,
+    ContextMenu,
+    ControlLeft,
+    ControlRight,
+    Enter,
+    ShiftLeft,
+    ShiftRight,
+    Space,
+    Tab,
+    Convert,
+    KanaMode,
+    Lang1,
+    Lang2,
+    Lang3,
+    Lang4,
+    Lang5,
+    NonConvert,
+    Delete,
+    End,
+    Help,
+    Home,
+    Insert,
+    PageDown,
+    PageUp,
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
+    NumLock,
+    Numpad0,
+    Numpad1,
+    Numpad2,
+    Numpad3,
+    Numpad4,
+    Numpad5,
+    Numpad6,
+    Numpad7,
+    Numpad8,
+    Numpad9,
+    NumpadAdd,
+    NumpadBackspace,
+    NumpadClear,
+    NumpadClearEntry,
+    NumpadComma,
+    NumpadDecimal,
+    NumpadDivide,
+    NumpadEnter,
+    NumpadEqual,
+    NumpadHash,
+    NumpadMemoryAdd,
+    NumpadMemoryClear,
+    NumpadMemoryRecall,
+    NumpadMemoryStore,
+    NumpadMemorySubtract,
+    NumpadMultiply,
+    NumpadParenLeft,
+    NumpadParenRight,
+    NumpadStar,
+    NumpadSubtract,
+    Escape,
+    Fn,
+    FnLock,
+    PrintScreen,
+    ScrollLock,
+    Pause,
+    BrowserBack,
+    BrowserFavorites,
+    BrowserForward,
+    BrowserHome,
+    BrowserRefresh,
+    BrowserSearch,
+    BrowserStop,
+    Eject,
+    LaunchApp1,
+    LaunchApp2,
+    LaunchMail,
+    MediaPlayPause,
+    MediaSelect,
+    MediaStop,
+    MediaTrackNext,
+    MediaTrackPrevious,
+    Power,
+    Sleep,
+    AudioVolumeDown,
+    AudioVolumeMute,
+    AudioVolumeUp,
+    WakeUp,
+    Abort,
+    Resume,
+    Suspend,
+    Again,
+    Copy,
+    Cut,
+    Find,
+    Open,
+    Paste,
+    Props,
+    Select,
+    Undo,
+    Hiragana,
+    Katakana,
+    F1,
+    F2,
+    F3,
+    F4,
+    F5,
+    F6,
+    F7,
+    F8,
+    F9,
+    F10,
+    F11,
+    F12,
+    F13,
+    F14,
+    F15,
+    F16,
+    F17,
+    F18,
+    F19,
+    F20,
+    F21,
+    F22,
+    F23,
+    F24,
+    F25,
+    F26,
+    F27,
+    F28,
+    F29,
+    F30,
+    F31,
+    F32,
+    F33,
+    F34,
+    F35,
+);
+
+/// The DOM `code` for a physical key. Keys without a DOM name give `""`, which is
+/// what Chromium reports for them.
+pub fn dom_code(key: PhysicalKey) -> &'static str {
+    match key {
+        PhysicalKey::Code(KeyCode::SuperLeft | KeyCode::Meta) => "MetaLeft",
+        PhysicalKey::Code(KeyCode::SuperRight) => "MetaRight",
+        PhysicalKey::Code(code) => same_name(code).unwrap_or(""),
+        PhysicalKey::Unidentified(NativeKeyCode::Unidentified | _) => "",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use key_tester_core::keyboard::LAYOUT;
+
+    use super::*;
+
+    #[test]
+    fn names_match_the_dom() {
+        assert_eq!(dom_code(PhysicalKey::Code(KeyCode::KeyA)), "KeyA");
+        assert_eq!(dom_code(PhysicalKey::Code(KeyCode::Digit0)), "Digit0");
+        assert_eq!(
+            dom_code(PhysicalKey::Code(KeyCode::ShiftRight)),
+            "ShiftRight"
+        );
+        assert_eq!(dom_code(PhysicalKey::Code(KeyCode::SuperLeft)), "MetaLeft");
+        assert_eq!(
+            dom_code(PhysicalKey::Code(KeyCode::SuperRight)),
+            "MetaRight"
+        );
+        assert_eq!(dom_code(PhysicalKey::Code(KeyCode::F24)), "F24");
+        assert_eq!(dom_code(PhysicalKey::Code(KeyCode::Hyper)), "");
+        assert_eq!(
+            dom_code(PhysicalKey::Unidentified(NativeKeyCode::Xkb(0x1234))),
+            ""
+        );
+    }
+
+    /// Every key drawn on the on-screen keyboard can be lit by some physical key.
+    #[test]
+    fn every_layout_key_is_reachable() {
+        let all: Vec<&str> = ALL_CODES
+            .iter()
+            .map(|&code| dom_code(PhysicalKey::Code(code)))
+            .collect();
+        for row in LAYOUT {
+            for key in row.iter().filter(|key| !key.invisible) {
+                assert!(all.contains(&key.code), "{} has no physical key", key.code);
+            }
+        }
+    }
+
+    const ALL_CODES: &[KeyCode] = &[
+        KeyCode::Escape,
+        KeyCode::F1,
+        KeyCode::F2,
+        KeyCode::F3,
+        KeyCode::F4,
+        KeyCode::F5,
+        KeyCode::F6,
+        KeyCode::F7,
+        KeyCode::F8,
+        KeyCode::F9,
+        KeyCode::F10,
+        KeyCode::F11,
+        KeyCode::F12,
+        KeyCode::PrintScreen,
+        KeyCode::ScrollLock,
+        KeyCode::Pause,
+        KeyCode::Backquote,
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+        KeyCode::Digit0,
+        KeyCode::Minus,
+        KeyCode::Equal,
+        KeyCode::Backspace,
+        KeyCode::Insert,
+        KeyCode::Home,
+        KeyCode::PageUp,
+        KeyCode::Tab,
+        KeyCode::KeyQ,
+        KeyCode::KeyW,
+        KeyCode::KeyE,
+        KeyCode::KeyR,
+        KeyCode::KeyT,
+        KeyCode::KeyY,
+        KeyCode::KeyU,
+        KeyCode::KeyI,
+        KeyCode::KeyO,
+        KeyCode::KeyP,
+        KeyCode::BracketLeft,
+        KeyCode::BracketRight,
+        KeyCode::Backslash,
+        KeyCode::Delete,
+        KeyCode::End,
+        KeyCode::PageDown,
+        KeyCode::CapsLock,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyF,
+        KeyCode::KeyG,
+        KeyCode::KeyH,
+        KeyCode::KeyJ,
+        KeyCode::KeyK,
+        KeyCode::KeyL,
+        KeyCode::Semicolon,
+        KeyCode::Quote,
+        KeyCode::Enter,
+        KeyCode::ShiftLeft,
+        KeyCode::KeyZ,
+        KeyCode::KeyX,
+        KeyCode::KeyC,
+        KeyCode::KeyV,
+        KeyCode::KeyB,
+        KeyCode::KeyN,
+        KeyCode::KeyM,
+        KeyCode::Comma,
+        KeyCode::Period,
+        KeyCode::Slash,
+        KeyCode::ShiftRight,
+        KeyCode::ArrowUp,
+        KeyCode::ControlLeft,
+        KeyCode::SuperLeft,
+        KeyCode::AltLeft,
+        KeyCode::Space,
+        KeyCode::AltRight,
+        KeyCode::SuperRight,
+        KeyCode::ContextMenu,
+        KeyCode::ControlRight,
+        KeyCode::ArrowLeft,
+        KeyCode::ArrowDown,
+        KeyCode::ArrowRight,
+    ];
+}

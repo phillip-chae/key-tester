@@ -1,0 +1,17 @@
+[package]
+name = "key-tester-ui"
+description = "The Key Tester user interface, built with egui. Platform-agnostic: hosts feed it timestamped input."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+key-tester-core.workspace = true
+egui.workspace = true
+fastrand.workspace = true
+chrono = { workspace = true, features = ["clock", "std"] }
+
+[lints]
+workspace = true

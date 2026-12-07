@@ -89,6 +89,11 @@ pub struct ParsedHistory {
 }
 
 impl History {
+    /// An empty history, usable in `static`s.
+    pub const EMPTY: History = History {
+        entries: Vec::new(),
+    };
+
     pub fn new(entries: Vec<HistoryEntry>) -> Self {
         Self { entries }
     }
