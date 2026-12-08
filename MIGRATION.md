@@ -133,7 +133,7 @@ The web version reads and writes the original `localStorage` keys and value form
 | Suite | Count | What it covers |
 | --- | --- | --- |
 | `key-tester-core` | 55 | Each tool's state machine, characterized from the TypeScript behaviour (timings, rounding, edge cases such as early clicks, keys that only stop, deadline boundaries); JavaScript `Math.round`/`toFixed`/number printing checked against values captured from Node.js; `localStorage` parsing and byte-identical write-back; the desktop document format; history ordering; UUID v4 bits |
-| `key-tester-ui` | 13 | Spring and cubic-bezier animation against reference values, time formatting, shadow geometry against a numeric Gaussian blur |
+| `key-tester-ui` | 14 | Spring and cubic-bezier animation against reference values, time formatting, shadow geometry against a numeric Gaussian blur |
 | `key-tester-desktop` | 30 | State file lifecycle (fresh, import, round trip, backup, corrupt, newer schema, damaged entries, coalesced background saves), Electron import including a **real Chromium-written LevelDB profile** (`tests/fixtures`), physical key → DOM code mapping for every layout key, CLI parsing, portal values, the render thread's queue |
 | `tests/e2e/desktop.py` | 3 | Release binary under Xvfb with XTest input: Electron import, polling rate from an exact 500 Hz stream, held-key highlight. Also passed against the installed `.deb` |
 | `tests/e2e/web.test.mjs` | 1 (13 checks) | Web build in Chromium, served with the production CSP (also run against the Docker image): original storage formats preserved and written, a full reaction run, theme, unknown-route redirect, sidebar navigation, key capture, no CSP violations or console errors |
