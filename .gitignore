@@ -23,3 +23,9 @@ release
 *.njsproj
 *.sln
 *.sw?
+
+# Rust
+/target
+
+# LevelDB test fixtures keep their data in .log files
+!crates/key-tester-desktop/tests/fixtures/**/*.log

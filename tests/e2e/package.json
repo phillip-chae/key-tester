@@ -1,0 +1,9 @@
+{
+  "name": "key-tester-e2e",
+  "private": true,
+  "description": "Browser driver for tests/e2e/web.test.mjs (test tooling only; not part of the app).",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

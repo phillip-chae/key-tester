@@ -1,0 +1,2 @@
+# LevelDB test fixtures are byte-exact Chromium files: never convert line endings.
+crates/key-tester-desktop/tests/fixtures/electron-userdata/** binary

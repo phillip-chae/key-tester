@@ -1,0 +1,78 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/key-tester-core",
+    "crates/key-tester-ui",
+    "crates/key-tester-desktop",
+    "crates/key-tester-web",
+]
+default-members = [
+    "crates/key-tester-core",
+    "crates/key-tester-ui",
+    "crates/key-tester-desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+repository = "https://github.com/phillip-chae/key-tester"
+publish = false
+
+[workspace.dependencies]
+key-tester-core = { path = "crates/key-tester-core" }
+key-tester-ui = { path = "crates/key-tester-ui" }
+
+egui = { version = "0.38", default-features = false }
+egui-winit = { version = "0.38", default-features = false }
+egui-wgpu = { version = "0.38", default-features = false }
+eframe = { version = "0.38", default-features = false }
+winit = { version = "0.30", default-features = false }
+
+chrono = { version = "0.4", default-features = false }
+directories = "6"
+env_logger = { version = "0.11", default-features = false }
+fastrand = { version = "2", default-features = false }
+log = "0.4"
+pollster = "0.4"
+rusty-leveldb = { version = "4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# UI geometry is f32 points and the domain mirrors JS doubles, so numeric casts are
+# intentional and audited where they matter (see key-tester-core::js).
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+too_many_lines = "allow"
+unwrap_used = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+# Fonts and images are decoded at startup; optimizing dependencies keeps debug builds usable.
+[profile.dev.package."*"]
+opt-level = 2
+
+# The web build: size over speed, and symbols kept until wasm-bindgen has read the
+# module's feature section (it cannot see which Wasm features are enabled otherwise).
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+strip = "none"

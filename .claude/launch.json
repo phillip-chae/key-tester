@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "key-tester-dev",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "name": "key-tester-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "scripts/build-web.sh && python3 -m http.server 5173 -d dist/web"],
       "port": 5173
     }
   ]
