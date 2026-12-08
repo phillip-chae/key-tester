@@ -4,7 +4,6 @@ description = "Key Tester desktop app: reaction time, keyboard, click speed, mou
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
 publish.workspace = true
 default-run = "key-tester"
 
@@ -41,3 +40,29 @@ futures-lite = { version = "2", default-features = false }
 
 [lints]
 workspace = true
+
+# Installers and bundles: `cargo packager -p key-tester --release` (cargo install cargo-packager).
+# Paths are relative to this file.
+[package.metadata.packager]
+product-name = "Key Tester"
+identifier = "com.keytester.desktop"
+category = "Utility"
+long-description = "Reaction time, keyboard, click speed, mouse polling rate and display refresh rate tests."
+icons = ["../../packaging/icons/*.png"]
+out-dir = "../../target/packager"
+before-packaging-command = "cargo build --release -p key-tester"
+
+[package.metadata.packager.deb]
+# The app loads these at run time (dlopen); a GPU driver comes with Vulkan or EGL.
+depends = [
+  "libx11-6",
+  "libx11-xcb1",
+  "libxcursor1",
+  "libxi6",
+  "libxkbcommon0",
+  "libxkbcommon-x11-0",
+  "libvulkan1 | libegl1",
+]
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"

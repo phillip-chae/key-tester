@@ -8,45 +8,69 @@ on:
 permissions:
   contents: write
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PACKAGER_VERSION: 0.11.8
+
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            formats: nsis
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            formats: app,dmg
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            formats: app,dmg
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            formats: deb,appimage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 22
-
-      - run: npm ci
-
-      - run: npm run electron:build
-
-      - uses: softprops/action-gh-release@v3
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: release/*.exe
-
-  build-macos:
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - run: npm ci
-
-      - run: npm run electron:build
+          key: ${{ matrix.target }}
+      - run: cargo install cargo-packager --version ${{ env.CARGO_PACKAGER_VERSION }} --locked
+      - run: cargo test --workspace
+      # Unsigned, like the Electron releases: see "Code signing" in README.md.
+      - run: >
+          cargo packager -p key-tester --release
+          --target ${{ matrix.target }}
+          --formats ${{ matrix.formats }}
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-
+          CARGO_BUILD_TARGET: ${{ matrix.target }}
       - uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: |
-            release/*.dmg
-            release/*.zip
+            target/packager/*.exe
+            target/packager/*.dmg
+            target/packager/*.deb
+            target/packager/*.AppImage
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: NO_WASM_OPT=1 scripts/build-web.sh dist/web
+      - run: tar -czf key-tester-web.tar.gz -C dist/web .
+      - uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: key-tester-web.tar.gz

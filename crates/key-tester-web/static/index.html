@@ -5,51 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Key Tester</title>
-    <style>
-      /* The canvas covers the page. The background matches the app's canvas colour
-         so there is no flash while the module loads. */
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #f5f5f7;
-      }
-      @media (prefers-color-scheme: dark) {
-        html,
-        body {
-          background: #000000;
-        }
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      #error {
-        position: fixed;
-        inset: 0;
-        margin: auto;
-        height: fit-content;
-        max-width: 28rem;
-        padding: 1.5rem;
-        font: 15px/1.5 system-ui, sans-serif;
-        text-align: center;
-        color: #1d1d1f;
-      }
-    </style>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="modulepreload" href="./key_tester_web.js" />
   </head>
   <body>
     <canvas id="key-tester"></canvas>
     <p id="error" hidden></p>
     <noscript><p>Key Tester needs JavaScript and WebAssembly.</p></noscript>
-    <script type="module">
-      import init from './key_tester_web.js'
-      init().catch((err) => {
-        const box = document.getElementById('error')
-        box.textContent = 'Key Tester could not start: ' + err
-        box.hidden = false
-      })
-    </script>
+    <script type="module" src="./main.js"></script>
   </body>
 </html>
