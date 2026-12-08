@@ -1,4 +1,4 @@
-//! The app icon, drawn from the original `public/favicon.svg`: a blue rounded square
+//! The app icon, drawn from the original favicon (`crates/key-tester-web/static/favicon.svg`): a blue rounded square
 //! holding four key caps. Rasterized here (4×4 supersampling) so no image decoder is
 //! needed at run time.
 
