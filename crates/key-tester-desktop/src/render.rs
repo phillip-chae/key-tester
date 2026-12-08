@@ -370,15 +370,29 @@ mod tests {
     #[test]
     fn wait_honours_repaint_deadlines() {
         let shared = Shared::default();
+        let before = Instant::now();
         shared.request_repaint_after(Duration::from_millis(30));
         shared.request_repaint_after(Duration::from_millis(5));
         shared.request_repaint_after(Duration::MAX);
-        let start = Instant::now();
+        let after = Instant::now();
+        // The earliest request wins; an overflowing one is ignored.
+        let due = shared.lock().repaint_at.expect("deadline");
+        assert!(
+            due >= before + Duration::from_millis(5),
+            "{:?}",
+            due - before
+        );
+        assert!(
+            due <= after + Duration::from_millis(5),
+            "{:?}",
+            due - before
+        );
+        // `wait` never returns before the deadline (how late it returns depends on
+        // the scheduler, so there is no upper bound here).
         let work = shared.wait();
-        let waited = start.elapsed();
-        assert!(work.inputs.is_empty());
-        assert!(waited >= Duration::from_millis(4), "{waited:?}");
-        assert!(waited < Duration::from_millis(25), "{waited:?}");
+        assert!(Instant::now() >= due);
+        assert_eq!(work.inputs.len(), 0);
+        assert_eq!(shared.lock().repaint_at, None);
     }
 
     #[test]
