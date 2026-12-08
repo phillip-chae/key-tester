@@ -398,7 +398,7 @@ mod tests {
                 .state;
         let text = state.to_document_json();
         let loaded = PersistedState::from_document_json(&text).expect("valid");
-        assert!(loaded.issues.is_empty());
+        assert_eq!(loaded.issues, []);
         assert_eq!(loaded.state, state);
         assert!(text.contains("\"schemaVersion\": 1"));
         assert!(text.contains("\"value\": 1429,"), "{text}");

@@ -4,6 +4,7 @@ description = "Key Tester desktop app: reaction time, keyboard, click speed, mou
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+repository.workspace = true
 publish.workspace = true
 default-run = "key-tester"
 

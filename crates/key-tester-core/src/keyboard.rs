@@ -282,6 +282,6 @@ mod tests {
         assert_eq!(tracker.tested_count(), 0);
         assert!(tracker.is_active("KeyQ"));
         tracker.release_all();
-        assert!(tracker.active().is_empty());
+        assert_eq!(tracker.active(), &[] as &[String]);
     }
 }

@@ -343,7 +343,7 @@ mod tests {
         let startup = file.load(|| panic!("must not import once state exists"));
         assert_eq!(startup.source, Source::Saved);
         assert!(startup.writable);
-        assert!(startup.warnings.is_empty());
+        assert_eq!(startup.warnings, &[] as &[String]);
         assert_eq!(startup.state, sample_state());
         assert_eq!(files_in(file.dir()), [STATE_FILE]);
     }

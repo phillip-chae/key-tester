@@ -198,13 +198,11 @@ fn parse_key(raw: &[u8]) -> Option<(String, String)> {
 fn decode_string(raw: &[u8]) -> Option<String> {
     match raw.split_first()? {
         (0, utf16) => {
-            if utf16.len() % 2 != 0 {
+            let (pairs, rest) = utf16.as_chunks::<2>();
+            if !rest.is_empty() {
                 return None;
             }
-            let units: Vec<u16> = utf16
-                .chunks_exact(2)
-                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-                .collect();
+            let units: Vec<u16> = pairs.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
             String::from_utf16(&units).ok()
         }
         (1, latin1) => Some(latin1.iter().map(|&b| char::from(b)).collect()),
